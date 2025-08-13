@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Współdzielony Dziennik Stanów Emocjonalnych</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .container {
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 2rem;
+            background-color: #ffffff;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .emotion-box {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .emotion-item {
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            background-color: #e5e7eb;
+            transition: background-color 0.2s;
+        }
+        .emotion-item.selected {
+            background-color: #3b82f6;
+            color: #ffffff;
+            font-weight: 500;
+        }
+        .emotion-item:hover {
+            background-color: #d1d5db;
+            cursor: pointer;
+        }
+        .entry-card {
+            border: 1px solid #e5e7eb;
+            border-radius: 0.75rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            background-color: #f9fafb;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+    <div class="container">
+        <h1 class="text-3xl font-bold text-gray-900 mb-6 text-center">Współdzielony Dziennik Stanów Emocjonalnych</h1>
+        
+        <!-- Sekcja do generowania linku do udostępniania -->
+        <div id="shareSection" class="p-6 bg-blue-100 text-blue-800 rounded-lg shadow-md mb-8 hidden">
+            <h2 class="text-xl font-semibold mb-2">Udostępnij swój dziennik</h2>
+            <p class="mb-4">Wygeneruj unikalny link i wyślij go swojej terapeutce, aby mogła przeglądać Twoje wpisy.</p>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <input type="text" id="shareUrl" class="flex-grow px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" readonly>
+                <button onclick="copyShareUrl()" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-md hover:bg-blue-700 transition-colors">Kopiuj link</button>
+            </div>
+            <p id="copyMessage" class="mt-2 text-green-600 hidden">Link skopiowany!</p>
+        </div>
+
+        <!-- Formularz do dodawania wpisu (tylko dla właściciela) -->
+        <div id="entryForm" class="p-6 bg-white rounded-lg shadow-md mb-8 hidden">
+            <h2 class="text-xl font-semibold mb-4">Dodaj nowy wpis</h2>
+            
+            <div class="mb-4">
+                <label class="block text-gray-700 font-medium mb-2">Data</label>
+                <input type="date" id="entryDate" class="w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+            </div>
+            
+            <div class="mb-4">
+                <label class="block text-gray-700 font-medium mb-2">Nastrój ogólny (skala 1-10)</label>
+                <input type="number" id="mood" min="1" max="10" class="w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="np. 7" required>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-gray-700 font-medium mb-2">Emocje pozytywne</label>
+                <div id="positiveEmotions" class="emotion-box">
+                    <span class="emotion-item" data-emotion="radość">Radość</span>
+                    <span class="emotion-item" data-emotion="spokój">Spokój</span>
+                    <span class="emotion-item" data-emotion="ekscytacja">Ekscytacja</span>
+                    <span class="emotion-item" data-emotion="podekscytowanie">Podekscytowanie</span>
+                    <span class="emotion-item" data-emotion="ulgę">Ulgę</span>
+                    <span class="emotion-item" data-emotion="duma">Duma</span>
+                    <span class="emotion-item" data-emotion="inspiracja">Inspiracja</span>
+                    <span class="emotion-item" data-emotion="poczucie bezpieczeństwa">Poczucie bezpieczeństwa</span>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-gray-700 font-medium mb-2">Emocje negatywne</label>
+                <div id="negativeEmotions" class="emotion-box">
+                    <span class="emotion-item" data-emotion="frustracja">Frustracja</span>
+                    <span class="emotion-item" data-emotion="gniew / złość">Gniew / Złość</span>
+                    <span class="emotion-item" data-emotion="smutek / przygnębienie">Smutek / Przygnębienie</span>
+                    <span class="emotion-item" data-emotion="lęk / niepokój">Lęk / Niepokój</span>
+                    <span class="emotion-item" data-emotion="bezradność">Bezradność</span>
+                    <span class="emotion-item" data-emotion="irytacja">Irytacja</span>
+                    <span class="emotion-item" data-emotion="wstyd / zakłopotanie">Wstyd / Zakłopotanie</span>
+                    <span class="emotion-item" data-emotion="rozczarowanie">Rozczarowanie</span>
+                    <span class="emotion-item" data-emotion="dysforia">Dysforia</span>
+                    <span class="emotion-item" data-emotion="poczucie przeciążenia">Poczucie przeciążenia</span>
+                </div>
+            </div>
+            
+            <div class="mb-4">
+                <label class="block text-gray-700 font-medium mb-2">Odczucia fizyczne i sensoryczne</label>
+                <div id="physicalSensations" class="emotion-box">
+                    <span class="emotion-item" data-emotion="przeciążenie sensoryczne">Przeciążenie sensoryczne</span>
+                    <span class="emotion-item" data-emotion="zmęczenie">Zmęczenie</span>
+                    <span class="emotion-item" data-emotion="napięcie mięśni">Napięcie mięśni</span>
+                    <span class="emotion-item" data-emotion="ból głowy">Ból głowy</span>
+                    <span class="emotion-item" data-emotion="wrażliwość na dźwięk">Wrażliwość na dźwięk</span>
+                    <span class="emotion-item" data-emotion="wrażliwość na światło">Wrażliwość na światło</span>
+                    <span class="emotion-item" data-emotion="wrażliwość na dotyk / zapach">Wrażliwość na dotyk / zapach</span>
+                    <span class="emotion-item" data-emotion="potrzeba stymulacji">Potrzeba stymulacji (stimming)</span>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label for="events" class="block text-gray-700 font-medium mb-2">Ważne wydarzenia i wyzwalacze</label>
+                <textarea id="events" rows="3" class="w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Opisz krótko sytuacje, które miały największy wpływ..."></textarea>
+            </div>
+            
+            <div class="mb-4">
+                <label for="copingStrategies" class="block text-gray-700 font-medium mb-2">Reakcje i strategie radzenia sobie</label>
+                <textarea id="copingStrategies" rows="3" class="w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Co pomogło Ci w regulacji emocji?"></textarea>
+            </div>
+            
+            <div class="mb-4">
+                <label for="notes" class="block text-gray-700 font-medium mb-2">Wnioski i refleksje</label>
+                <textarea id="notes" rows="3" class="w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Co nowego zauważyłeś/aś na temat swoich reakcji?"></textarea>
+            </div>
+            
+            <button onclick="addEntry()" class="w-full bg-blue-600 text-white font-bold py-2 px-4 rounded-md hover:bg-blue-700 transition-colors">Dodaj wpis</button>
+        </div>
+
+        <!-- Lista wpisów -->
+        <div>
+            <h2 class="text-xl font-semibold mb-4">Wszystkie wpisy</h2>
+            <div id="entriesList">
+                <p class="text-gray-500 text-center">Ładowanie wpisów...</p>
+            </div>
+        </div>
+    </div>
+    
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, onSnapshot, collection, addDoc, updateDoc, deleteDoc, query, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables for Firebase configuration
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+            // Te "dummy" dane konfiguracyjne są używane tylko, gdy aplikacja działa lokalnie,
+            // aby zapobiec błędom Firebase. Nie łączą się z rzeczywistą bazą danych.
+            apiKey: "dummy-api-key",
+            authDomain: "dummy-project.firebaseapp.com",
+            projectId: "dummy-project",
+            storageBucket: "dummy-project.appspot.com",
+            messagingSenderId: "1234567890",
+            appId: "1:1234567890:web:abcdef1234567890"
+        };
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : '';
+        
+        let app, db, auth, userId, journalId, isOwner;
+
+        // Function to get query parameter
+        const getQueryParam = (name) => {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(name);
+        };
+
+        // Initialize Firebase and authenticate user
+        async function initializeAppAndAuth() {
+            try {
+                // Sprawdzamy, czy klucz API jest prawidłowy przed próbą inicjalizacji
+                if (firebaseConfig.apiKey === "dummy-api-key" && initialAuthToken === '') {
+                    document.getElementById('entriesList').innerHTML = `<p class="text-gray-500 text-center">
+                        Aplikacja działa w trybie lokalnym i nie połączy się z bazą danych.
+                        Dane nie będą zapisywane.
+                    </p>`;
+                    // Ustawiamy dummy userId i journalId do celów demo
+                    userId = 'local-user';
+                    journalId = userId;
+                    isOwner = true;
+                    setupUI();
+                    return;
+                }
+                
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // Try to sign in with custom token, fall back to anonymous
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                // Wait for auth state to be ready
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        journalId = getQueryParam('journalId') || userId;
+                        isOwner = journalId === userId;
+                        setupUI();
+                        listenToEntries();
+                    } else {
+                        // User is signed out. Handle appropriately, e.g., show a loading message.
+                        document.getElementById('entriesList').innerHTML = '<p class="text-gray-500 text-center">Błąd uwierzytelnienia. Spróbuj odświeżyć stronę.</p>';
+                    }
+                });
+            } catch (error) {
+                console.error("Błąd podczas inicjalizacji Firebase lub logowania:", error);
+                document.getElementById('entriesList').innerHTML = `<p class="text-red-500 text-center">Błąd inicjalizacji: ${error.message}</p>`;
+            }
+        }
+        
+        // Setup UI based on user role (owner vs. viewer)
+        function setupUI() {
+            const entryForm = document.getElementById('entryForm');
+            const shareSection = document.getElementById('shareSection');
+            
+            if (isOwner) {
+                entryForm.style.display = 'block';
+                shareSection.style.display = 'block';
+                const shareUrlInput = document.getElementById('shareUrl');
+                // Adres URL jest widoczny tylko, gdy aplikacja działa w środowisku online
+                shareUrlInput.value = window.location.origin.includes('localhost') ? 'Dziennik działa lokalnie, udostępnianie jest wyłączone.' : `${window.location.origin}${window.location.pathname}?journalId=${journalId}`;
+            } else {
+                entryForm.style.display = 'none';
+                shareSection.style.display = 'none';
+            }
+        }
+        
+        // Listen to changes in the journal entries collection
+        function listenToEntries() {
+            if (userId === 'local-user') return; // Przerwij, jeśli działa w trybie lokalnym
+
+            const journalRef = collection(db, `artifacts/${appId}/public/data/journals/${journalId}/entries`);
+            // Aby uniknąć błędów z indeksami w Firestore, pobieramy wszystkie dane i sortujemy je w JavaScript
+            onSnapshot(journalRef, (querySnapshot) => {
+                const entries = [];
+                querySnapshot.forEach((doc) => {
+                    entries.push({ id: doc.id, ...doc.data() });
+                });
+                
+                // Sortowanie po dacie w JavaScript, od najnowszych
+                const sortedEntries = entries.sort((a, b) => {
+                    const dateA = new Date(a.date);
+                    const dateB = new Date(b.date);
+                    if (dateA > dateB) return -1;
+                    if (dateA < dateB) return 1;
+                    return 0;
+                });
+                
+                renderEntries(sortedEntries);
+            }, (error) => {
+                console.error("Błąd podczas pobierania danych:", error);
+                document.getElementById('entriesList').innerHTML = `<p class="text-red-500 text-center">Błąd ładowania wpisów: ${error.message}</p>`;
+            });
+        }
+
+        // Function to render all entries
+        function renderEntries(entries) {
+            const entriesList = document.getElementById('entriesList');
+            entriesList.innerHTML = '';
+            
+            if (entries.length === 0) {
+                entriesList.innerHTML = '<p class="text-gray-500 text-center">Brak wpisów w dzienniku.</p>';
+                return;
+            }
+
+            entries.forEach((entry) => {
+                const card = document.createElement('div');
+                card.className = 'entry-card';
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-800">${entry.date}</h3>
+                            <p class="text-sm text-gray-600">Nastrój: ${entry.mood}/10</p>
+                        </div>
+                        ${isOwner ? `<button onclick="deleteEntry('${entry.id}')" class="text-red-500 hover:text-red-700 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                            </svg>
+                        </button>` : ''}
+                    </div>
+                    <p class="mt-2"><span class="font-semibold">Emocje pozytywne:</span> ${entry.positiveEmotions && entry.positiveEmotions.length > 0 ? entry.positiveEmotions.join(', ') : 'brak'}</p>
+                    <p><span class="font-semibold">Emocje negatywne:</span> ${entry.negativeEmotions && entry.negativeEmotions.length > 0 ? entry.negativeEmotions.join(', ') : 'brak'}</p>
+                    <p><span class="font-semibold">Odczucia fizyczne:</span> ${entry.physicalSensations && entry.physicalSensations.length > 0 ? entry.physicalSensations.join(', ') : 'brak'}</p>
+                    <p class="mt-2"><span class="font-semibold">Wydarzenia:</span> ${entry.events || 'Brak opisu'}</p>
+                    <p><span class="font-semibold">Strategie radzenia sobie:</span> ${entry.copingStrategies || 'Brak opisu'}</p>
+                    <p><span class="font-semibold">Refleksje:</span> ${entry.notes || 'Brak uwag'}</p>
+                `;
+                entriesList.appendChild(card);
+            });
+        }
+        
+        // Funkcja do pobierania zaznaczonych emocji
+        function getSelectedEmotions(boxId) {
+            const selectedElements = document.querySelectorAll(`#${boxId} .emotion-item.selected`);
+            return Array.from(selectedElements).map(el => el.getAttribute('data-emotion'));
+        }
+
+        // Funkcja do dodawania nowego wpisu
+        window.addEntry = async function() {
+            if (!isOwner || userId === 'local-user') return; // Zabezpieczenie przed dodawaniem wpisów przez widzów i w trybie lokalnym
+
+            const date = document.getElementById('entryDate').value;
+            const mood = document.getElementById('mood').value;
+            const events = document.getElementById('events').value;
+            const copingStrategies = document.getElementById('copingStrategies').value;
+            const notes = document.getElementById('notes').value;
+
+            if (!date || !mood) {
+                console.error('Proszę wypełnić datę i nastrój.');
+                return;
+            }
+
+            const newEntry = {
+                date,
+                mood: parseInt(mood),
+                positiveEmotions: getSelectedEmotions('positiveEmotions'),
+                negativeEmotions: getSelectedEmotions('negativeEmotions'),
+                physicalSensations: getSelectedEmotions('physicalSensations'),
+                events,
+                copingStrategies,
+                notes,
+                createdAt: serverTimestamp()
+            };
+
+            const journalRef = collection(db, `artifacts/${appId}/public/data/journals/${journalId}/entries`);
+            try {
+                await addDoc(journalRef, newEntry);
+                clearForm();
+            } catch (e) {
+                console.error("Błąd podczas dodawania dokumentu: ", e);
+            }
+        };
+
+        // Funkcja do usuwania wpisu
+        window.deleteEntry = async function(entryId) {
+            if (!isOwner || userId === 'local-user') return;
+
+            const entryRef = doc(db, `artifacts/${appId}/public/data/journals/${journalId}/entries/${entryId}`);
+            try {
+                await deleteDoc(entryRef);
+            } catch (e) {
+                console.error("Błąd podczas usuwania dokumentu: ", e);
+            }
+        };
+
+        // Funkcja do czyszczenia formularza
+        function clearForm() {
+            document.getElementById('entryDate').value = '';
+            document.getElementById('mood').value = '';
+            document.getElementById('events').value = '';
+            document.getElementById('copingStrategies').value = '';
+            document.getElementById('notes').value = '';
+            document.querySelectorAll('.emotion-item.selected').forEach(el => el.classList.remove('selected'));
+        }
+
+        // Funkcja do kopiowania linku
+        window.copyShareUrl = function() {
+            const shareUrlInput = document.getElementById('shareUrl');
+            shareUrlInput.select();
+            document.execCommand('copy');
+            const copyMessage = document.getElementById('copyMessage');
+            copyMessage.classList.remove('hidden');
+            setTimeout(() => copyMessage.classList.add('hidden'), 2000);
+        };
+
+        // Inicjalizacja
+        document.addEventListener('DOMContentLoaded', () => {
+            const emotionBoxes = document.querySelectorAll('.emotion-box');
+            emotionBoxes.forEach(box => {
+                box.addEventListener('click', (event) => {
+                    const target = event.target;
+                    if (target.classList.contains('emotion-item')) {
+                        target.classList.toggle('selected');
+                    }
+                });
+            });
+            initializeAppAndAuth();
+        });
+    </script>
+</body>
+</html>
